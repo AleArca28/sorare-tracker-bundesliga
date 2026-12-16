@@ -108,12 +108,21 @@ dash.draw('tabClassifica', (tb) => {
 dash.draw('tabPower', (tb) => {
   const g = dash.data('power');
   if (g.status === 'loading') { tb.replaceChildren(); return; }
-  if (g.status === 'error') { rigaErrore(tb, 7, 'Il power ranking non si è caricato.'); return; }
+  if (g.status === 'error') { rigaErrore(tb, 9, 'Il power ranking non si è caricato.'); return; }
   if (g.status !== 'ok') { tb.replaceChildren(); return; }
-  tb.replaceChildren(...g.data.map((r) => {
+  tb.replaceChildren(...g.data.map((r, i) => {
     const tr = document.createElement('tr');
-    cella(tr, dec(r.Pos, 0), 'n forte'); cella(tr, r.Squadra, 'forte'); cella(tr, dec(r.Pt, 0), 'n'); cella(tr, r.Gol, 'n');
-    cella(tr, segno(r.DR), 'n'); forma(cella(tr, ''), r.Ultime5); cella(tr, r.Nota, 'nota');
+    cella(tr, dec(r.Pos, 0), 'n forte'); cella(tr, r.Squadra, 'forte');
+    const d = r.Prec != null && r.Pos != null ? r.Prec - r.Pos : null;
+    const tv = cella(tr, d == null ? '—' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + (-d) : '=', 'n ' + (d > 0 ? 'var-su' : d < 0 ? 'var-giu' : 'var-pari'));
+    if (d != null) tv.title = d === 0 ? 'Stessa posizione dell\'aggiornamento precedente' : 'Prima era ' + r.Prec + '°';
+    cella(tr, dec(r.Pt, 0), 'n'); cella(tr, r.Gol, 'n');
+    cella(tr, segno(r.DR), 'n'); forma(cella(tr, ''), r.Ultime5);
+    let xp = r.PuntiAttesi;
+    if (xp == null) { const pg = dash.data('partite'), cl = dash.data('classifica'); if (pg.status === 'ok' && cl.status === 'ok') { const gi = window.trkGiocate(cl.data); xp = d3.sum(pg.data.filter((m) => m.Squadra === r.Squadra && m.Giornata > gi), (m) => m.PuntiAttesi || 0) || null; } }
+    const tx = cella(tr, dec(xp, 1), 'n forte');
+    if (r.PuntiAttesi != null) { tx.dataset.source = 'power'; tx.dataset.field = 'PuntiAttesi'; tx.dataset.row = i; }
+    cella(tr, r.Nota, 'nota');
     return tr;
   }));
 });
@@ -239,19 +248,21 @@ daCal('piuDifficileIdx', (el, d) => { const i = d.length - 1; el.dataset.source 
 
 // ---------- Tabella calendario ----------
 const livello = (x) => x == null ? '' : x < 0.4 ? 'd0' : x < 0.5 ? 'd1' : x < 0.6 ? 'd2' : 'd3';
+const pct = (x) => x == null ? '—' : dec(x, 0) + '%';
 dash.draw('tabCal', (tb) => {
   const g = dash.data('calRange');
   const pg = dash.data('partite');
   if (g.status === 'loading' || pg.status === 'loading') { tb.replaceChildren(); return; }
-  if (g.status === 'error' || pg.status === 'error') { rigaErrore(tb, 7, 'Il calendario non si è caricato.'); return; }
+  if (g.status === 'error' || pg.status === 'error') { rigaErrore(tb, 8, 'Il calendario non si è caricato.'); return; }
   if (g.status !== 'ok' || !Array.isArray(g.data)) { tb.replaceChildren(); return; }
   const per = d3.group(pg.data, (r) => r.Squadra);
   tb.replaceChildren(...g.data.map((r) => {
     const tr = document.createElement('tr');
-    cella(tr, dec(r.Rank, 0), 'n forte'); cella(tr, r.Squadra, 'forte'); cella(tr, dec(r.Pos, 0), 'n');
+    cella(tr, dec(r.Rank, 0), 'n forte'); cella(tr, r.Squadra, 'forte'); cella(tr, r.Ranking == null ? '—' : r.Ranking + '°', 'n');
     const td = cella(tr, dec(r.Indice, 2), 'n forte');
     const b = document.createElement('span'); b.className = 'barra'; const i = document.createElement('i');
     i.style.width = Math.round(Math.max(0, Math.min(1, r.Indice || 0)) * 100) + '%'; b.append(i); td.append(b);
+    cella(tr, dec(r.PuntiAttesi, 1), 'n');
     cella(tr, dec(r.Casa, 0), 'n'); cella(tr, dec(r.Big, 0), 'n');
     const tdp = cella(tr, '');
     const box = document.createElement('div'); box.className = 'partite';
@@ -259,9 +270,9 @@ dash.draw('tabCal', (tb) => {
       const c = document.createElement('div'); c.className = 'partita ' + livello(m.Difficolta);
       c.dataset.source = 'partite'; c.dataset.field = 'Avversario';
       c.dataset.where = 'Squadra=' + encodeURIComponent(m.Squadra) + '&Giornata=' + encodeURIComponent(m.Giornata);
-      const gg = document.createElement('span'); gg.className = 'g'; gg.textContent = 'G' + m.Giornata + ' · ' + String(m.Data || '').slice(0, 5) + ' · ' + m.CT + ' · ' + dec(m.Difficolta, 2);
+      const gg = document.createElement('span'); gg.className = 'g'; gg.textContent = 'G' + m.Giornata + ' · ' + String(m.Data || '').slice(0, 5) + ' · ' + m.CT + (m.Coppa === 1 ? ' *' : '') + ' · ' + dec(m.Difficolta, 2);
       const av = document.createElement('span'); av.className = 'avv'; av.textContent = m.Avversario;
-      c.title = m.Data + ' · ' + m.Avversario + (m.CT === 'C' ? ' in casa' : ' in trasferta') + ' · difficoltà ' + dec(m.Difficolta, 2);
+      c.title = m.Data + ' · ' + m.Avversario + (m.CT === 'C' ? ' in casa' : ' in trasferta') + ' · vittoria ' + pct(m.Vittoria) + ', pareggio ' + pct(m.Pareggio) + ', sconfitta ' + pct(m.Sconfitta) + ' · difficoltà ' + dec(m.Difficolta, 2) + (m.Coppa === 1 ? ' · vicino a un impegno di coppa' : '');
       c.append(gg, av); box.append(c);
     });
     tdp.append(box);
@@ -269,24 +280,73 @@ dash.draw('tabCal', (tb) => {
   }));
 });
 
-// ---------- Parametri ----------
-dash.draw('parametri', (el) => {
-  const g = dash.data('parametri');
-  if (g.status === 'loading') { el.textContent = '—'; return; }
-  if (g.status === 'error') { errore(el, 'I parametri non si sono caricati.'); return; }
-  if (g.status !== 'ok') { el.textContent = '—'; return; }
-  el.replaceChildren(...g.data.map((r, i) => {
-    const d = document.createElement('div'); d.className = 'voce';
-    const mk = (cls, txt, field) => { const e = document.createElement('div'); e.className = cls; e.textContent = txt; e.dataset.source = 'parametri'; e.dataset.field = field; e.dataset.row = i; return e; };
-    d.append(mk('nomeP', r.Parametro, 'Parametro'), mk('valP', r.Valore, 'Valore'), mk('descP', r.Descrizione, 'Descrizione'));
-    return d;
+// ---------- Prossima giornata e mappa delle vittorie ----------
+const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const giornoSett = (s) => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? GG[new Date(+m[3], +m[2] - 1, +m[1]).getDay()] + ' ' + m[1] + '/' + m[2] : String(s || ''); };
+const isoData = (s) => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
+function prossimaG() {
+  const pg = dash.data('partite'), cl = dash.data('classifica');
+  if (pg.status !== 'ok' || cl.status !== 'ok') return null;
+  const giocate = window.trkGiocate(cl.data);
+  const gs = pg.data.map((r) => r.Giornata).filter((x) => x != null && x > giocate && pg.data.some((m) => m.Giornata === x && m.Vittoria != null));
+  return gs.length ? Math.min(...gs) : null;
+}
+dash.draw('numProssima', (el) => { const n = prossimaG(); el.textContent = n ? n + 'ª giornata' : '—'; });
+dash.draw('prossima', (el) => {
+  const pg = dash.data('partite');
+  if (pg.status === 'error') { errore(el, 'Le partite non si sono caricate.'); return; }
+  const n = prossimaG();
+  if (!n) { el.textContent = '—'; return; }
+  const ms = pg.data.filter((m) => m.Giornata === n && m.CT === 'C' && m.Vittoria != null).sort((x, y) => isoData(x.Data).localeCompare(isoData(y.Data)));
+  el.replaceChildren(...ms.map((m) => {
+    const row = document.createElement('div'); row.className = 'prow';
+    const q = document.createElement('div'); q.className = 'q'; q.textContent = m.Squadra + ' – ' + m.Avversario;
+    const sm = document.createElement('small'); sm.textContent = giornoSett(m.Data) + (m.Coppa === 1 ? ' · coppa vicina' : ''); q.append(sm);
+    const bar = document.createElement('div'); bar.className = 'pbar';
+    bar.dataset.source = 'partite'; bar.dataset.where = 'Squadra=' + encodeURIComponent(m.Squadra) + '&Giornata=' + n;
+    bar.title = m.Squadra + ' ' + pct(m.Vittoria) + ' · pareggio ' + pct(m.Pareggio) + ' · ' + m.Avversario + ' ' + pct(m.Sconfitta);
+    [['casa', m.Vittoria, 'Vittoria'], ['pari', m.Pareggio, 'Pareggio'], ['trasf', m.Sconfitta, 'Sconfitta']].forEach(([c, v, f]) => {
+      const s = document.createElement('span'); s.className = c; s.style.width = (v || 0) + '%'; s.textContent = pct(v);
+      s.dataset.source = 'partite'; s.dataset.field = f; s.dataset.where = bar.dataset.where; bar.append(s);
+    });
+    row.append(q, bar); return row;
   }));
 });
-dash.draw('formula', (el) => {
-  const g = dash.data('parametri');
-  const f = g.status === 'ok' && g.data[0] ? g.data[0].Formula : '';
-  el.hidden = !f;
-  el.textContent = f || '—';
+const fascia = (v) => v == null ? '' : v < 20 ? 'm0' : v < 35 ? 'm1' : v < 50 ? 'm2' : v < 65 ? 'm3' : 'm4';
+function giornateFuture() {
+  const pg = dash.data('partite'), cl = dash.data('classifica');
+  if (pg.status !== 'ok' || cl.status !== 'ok') return [];
+  const giocate = window.trkGiocate(cl.data);
+  return [...new Set(pg.data.filter((m) => m.Giornata > giocate && m.Vittoria != null).map((m) => m.Giornata))].sort((a, b) => a - b);
+}
+dash.draw('mappaTesta', (tr) => {
+  const gs = giornateFuture();
+  const th0 = document.createElement('th');
+  tr.replaceChildren(th0, ...gs.map((g) => { const th = document.createElement('th'); th.textContent = 'G' + g; return th; }));
+});
+dash.draw('mappa', (tb) => {
+  const pg = dash.data('partite'), pw = dash.data('power');
+  if (pg.status === 'error') { rigaErrore(tb, 8, 'Le partite non si sono caricate.'); return; }
+  const gs = giornateFuture();
+  if (!gs.length || pw.status !== 'ok') { tb.replaceChildren(); return; }
+  const per = d3.group(pg.data, (m) => m.Squadra);
+  tb.replaceChildren(...pw.data.map((r) => {
+    const tr = document.createElement('tr');
+    const n = document.createElement('td'); n.className = 'sq'; n.textContent = r.Squadra; tr.append(n);
+    const ms = new Map((per.get(r.Squadra) || []).map((m) => [m.Giornata, m]));
+    gs.forEach((g) => {
+      const td = document.createElement('td'); const m = ms.get(g);
+      if (m) {
+        const d = document.createElement('div'); d.className = 'mc ' + fascia(m.Vittoria);
+        d.textContent = (m.Coppa === 1 ? '◆ ' : '') + m.Avversario.slice(0, 3) + ' ' + m.CT + ' ' + pct(m.Vittoria);
+        d.dataset.source = 'partite'; d.dataset.field = 'Vittoria'; d.dataset.where = 'Squadra=' + encodeURIComponent(m.Squadra) + '&Giornata=' + g;
+        d.title = giornoSett(m.Data) + ' · ' + r.Squadra + ' – ' + m.Avversario + (m.CT === 'C' ? ' (casa)' : ' (trasferta)') + ' · vittoria ' + pct(m.Vittoria) + ', pareggio ' + pct(m.Pareggio) + ', sconfitta ' + pct(m.Sconfitta) + (m.Coppa === 1 ? ' · vicino a un impegno di coppa' : '');
+        td.append(d);
+      }
+      tr.append(td);
+    });
+    return tr;
+  }));
 });
 
 // ---------- Top carte ----------

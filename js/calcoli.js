@@ -21,14 +21,14 @@ dash.loader('classifica', {
 });
 
 dash.loader('partite', {
-  description: "Una riga per squadra e partita (foglio Difficoltà partite): giornata, data, avversario, casa/trasferta e difficoltà convertita in numero.",
+  description: "Una riga per squadra e partita (foglio Difficoltà partite): giornata, data, avversario, casa/trasferta e i valori del modello del power ranking (probabilità di vittoria, pareggio e sconfitta, punti attesi, coppa vicina, gol attesi, difficoltà, avversario tra le prime 6), convertiti in numeri.",
   fn: ({answer}) => {
     const a = answer && answer.values ? answer : (answer && answer.content) || answer || {};
     const v = a.values || [];
     if (!v.length) throw new Error('Il foglio Difficoltà partite non ha restituito dati');
     const num = (s) => { if (s == null || s === '') return null; const n = Number(String(s).replace(',', '.').replace(/−/g, '-')); return Number.isFinite(n) ? n : null; };
-    const rows = v.slice(1).filter((r) => r && r[0] && r[1]).map((r) => ({Squadra: String(r[0]), Giornata: num(r[1]), Data: String(r[2] || ''), Avversario: String(r[3] || ''), CT: String(r[4] || ''), PosAvv: num(r[5]), Forza: num(r[10]), Difficolta: num(r[11]), Big: num(r[12])}));
-    return {columns: ['Squadra','Giornata','Data','Avversario','CT','PosAvv','Forza','Difficolta','Big'], rows};
+    const rows = v.slice(1).filter((r) => r && r[0] && r[1]).map((r) => ({Squadra: String(r[0]), Giornata: num(r[1]), Data: String(r[2] || ''), Avversario: String(r[3] || ''), CT: String(r[4] || ''), Vittoria: num(r[5]), Pareggio: num(r[6]), Sconfitta: num(r[7]), PuntiAttesi: num(r[8]), Coppa: num(r[9]), GolAttesi: num(r[10]), Difficolta: num(r[11]), Big: num(r[12])}));
+    return {columns: ['Squadra','Giornata','Data','Avversario','CT','Vittoria','Pareggio','Sconfitta','PuntiAttesi','Coppa','GolAttesi','Difficolta','Big'], rows};
   }
 });
 
@@ -73,15 +73,15 @@ dash.loader('parametri', {
 });
 
 dash.loader('power', {
-  description: "Power ranking (righe 5–22 del foglio Power ranking), colonne rinominate per posizione; numero di giornate preso dal titolo in A1.",
+  description: "Power ranking (righe 5–22 del foglio Power ranking), colonne rinominate per posizione, con posizione precedente e punti attesi nelle prossime giornate; numero di giornate preso dal titolo in A1.",
   fn: ({answer}) => {
     const a = answer && answer.values ? answer : (answer && answer.content) || answer || {};
     const v = a.values || [];
     if (!v.length) throw new Error('Il foglio Power ranking non ha restituito dati');
     const num = (s) => { if (s == null || s === '') return null; const n = Number(String(s).replace(',', '.').replace(/−/g, '-')); return Number.isFinite(n) ? n : null; };
     const g = (((v[0] && v[0][0]) || '').match(/dopo\s+(\d+)/) || [])[1];
-    const rows = v.slice(4).filter((r) => r && r[1]).map((r) => ({Pos: num(r[0]), Squadra: String(r[1]), Pt: num(r[2]), Gol: String(r[3] || ''), DR: num(r[4]), Ultime5: String(r[5] || ''), Nota: String(r[6] || ''), Giornate: g ? Number(g) : null}));
-    return {columns: ['Pos','Squadra','Pt','Gol','DR','Ultime5','Nota','Giornate'], rows};
+    const rows = v.slice(4).filter((r) => r && r[1]).map((r) => ({Pos: num(r[0]), Squadra: String(r[1]), Pt: num(r[2]), Gol: String(r[3] || ''), DR: num(r[4]), Ultime5: String(r[5] || ''), Nota: String(r[6] || ''), Prec: num(r[7]), PuntiAttesi: num(r[8]), Giornate: g ? Number(g) : null}));
+    return {columns: ['Pos','Squadra','Pt','Gol','DR','Ultime5','Nota','Prec','PuntiAttesi','Giornate'], rows};
   }
 });
 
@@ -92,9 +92,9 @@ window.trkChi = () => (dash.params().chi === 'storghy' ? 'storghy' : 'arca');
 window.trkGiocate = (cls) => { const r = Array.isArray(cls) ? cls[0] : null; const n = r ? Number(r.Giornate) : NaN; return Number.isFinite(n) ? n : 0; };
 dash.calc('calRange', {
   title: 'Calendario nelle giornate scelte',
-  description: 'Per ogni squadra, la media della difficoltà delle partite nelle giornate scelte con la barra (tutte quelle ancora da giocare se non scegli), con partite in casa e contro squadre di vertice; ordinato dal calendario più facile. Le giornate già giocate (dal titolo della classifica) sono escluse.',
-  inputs: ['partite', 'classifica'],
-  fn: (partite, classifica) => {
+  description: 'Per ogni squadra, la media della difficoltà delle partite (dal modello del power ranking) nelle giornate scelte con la barra (tutte quelle ancora da giocare se non scegli), i punti attesi in quelle giornate, le partite in casa e contro le prime 6 del power ranking; ordinato dal calendario più facile. Le giornate già giocate (dal titolo della classifica) sono escluse.',
+  inputs: ['partite', 'classifica', 'power'],
+  fn: (partite, classifica, power) => {
     const p = dash.params();
     const giocate = window.trkGiocate(classifica);
     const giornate = [...new Set(partite.map((r) => r.Giornata).filter((g) => g != null && g > giocate))].sort((x, y) => x - y);
@@ -103,18 +103,19 @@ dash.calc('calRange', {
     const fit = (x, d) => { const n = Number(x); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
     let da = fit(p.da, lo), a = fit(p.a, hi);
     if (da > a) [da, a] = [a, da];
-    const pos = new Map(classifica.map((r) => [r.Squadra, r.Pos]));
+    const rk = new Map((power || []).map((r) => [r.Squadra, r.Pos]));
     const per = d3.group(partite.filter((r) => r.Giornata >= da && r.Giornata <= a && r.Difficolta != null), (r) => r.Squadra);
     const rows = [...per].map(([sq, ps]) => ({
       Squadra: sq,
-      Pos: pos.has(sq) ? pos.get(sq) : null,
+      Ranking: rk.has(sq) ? rk.get(sq) : null,
       Indice: Math.round(d3.mean(ps, (r) => r.Difficolta) * 100) / 100,
+      PuntiAttesi: Math.round(d3.sum(ps, (r) => r.PuntiAttesi || 0) * 10) / 10,
       Partite: ps.length,
       Casa: ps.filter((r) => r.CT === 'C').length,
       Big: ps.filter((r) => r.Big === 1).length,
       Da: da, A: a
     }));
-    rows.sort((x, y) => x.Indice - y.Indice || (x.Pos ?? 99) - (y.Pos ?? 99));
+    rows.sort((x, y) => x.Indice - y.Indice || (x.Ranking ?? 99) - (y.Ranking ?? 99));
     rows.forEach((r, i) => { r.Rank = i + 1; });
     return rows;
   }

@@ -60,16 +60,18 @@
   <section id="sezione-power" class="pannello" role="tabpanel" aria-labelledby="tasto-power">
     <div id="power-ranking" class="card" data-embeddable>
       <h2>Power ranking</h2>
-      <p class="sub">Ordine per forza attuale, non per punti. Forma dalla più vecchia alla più recente.</p>
+      <p class="sub">Ordine per forza prevista nelle prossime giornate, non per punti: 60% punti attesi, 40% forza attuale corretta per le assenze. Var. = posti guadagnati o persi rispetto all'aggiornamento precedente. Forma dalla più vecchia alla più recente.</p>
       <div class="wrap">
         <table id="tabella-power" data-source="power" data-row-key="Squadra">
           <thead><tr>
             <th class="n" data-field="Pos">#</th>
             <th data-field="Squadra">Squadra</th>
+            <th class="n" data-field="Prec">Var.</th>
             <th class="n" data-field="Pt">Pt</th>
             <th class="n" data-field="Gol">Gol</th>
             <th class="n" data-field="DR">DR</th>
             <th data-field="Ultime5">Forma</th>
+            <th class="n" data-field="PuntiAttesi">Punti attesi</th>
             <th data-field="Nota">Nota</th>
           </tr></thead>
           <tbody data-draw="tabPower"></tbody>
@@ -79,7 +81,7 @@
 
     <div id="calendario" class="card" data-embeddable>
       <h2>Calendario e difficoltà</h2>
-      <p class="sub">Scegli con la barra le giornate da analizzare: le squadre si ordinano dal calendario più facile al più difficile in quel periodo. Difficoltà 0 = facilissima, 1 = durissima. C = in casa, T = in trasferta.</p>
+      <p class="sub">Scegli con la barra le giornate da analizzare: le squadre si ordinano dal calendario più facile al più difficile in quel periodo. Difficoltà 0 = facilissima, 1 = durissima. C = in casa, T = in trasferta, * = vicino a un impegno di coppa. Passa sopra una partita per le probabilità.</p>
       <div class="range" data-draw="slider" data-source="partite"></div>
       <div class="giornate-date" id="date-giornate" data-draw="dateGiornate" data-source="giornate"></div>
       <div class="stats" id="riepilogo-calendario">
@@ -105,8 +107,9 @@
           <thead><tr>
             <th class="n" data-field="Rank">#</th>
             <th data-field="Squadra">Squadra</th>
-            <th class="n" data-field="Pos">Pos.</th>
+            <th class="n" data-field="Ranking">Rank</th>
             <th class="n" data-field="Indice">Difficoltà media</th>
+            <th class="n" data-field="PuntiAttesi">Punti attesi</th>
             <th class="n" data-field="Casa">In casa</th>
             <th class="n" data-field="Big">vs big</th>
             <th data-field="Partite">Partite</th>
@@ -119,21 +122,50 @@
         <span class="partita d1">0,40–0,50</span>
         <span class="partita d2">0,50–0,60</span>
         <span class="partita d3">difficile ≥ 0,60</span>
-        <span>· vs big = partite contro squadre di vertice</span>
+        <span>· vs big = partite contro le prime 6 del power ranking</span>
+      </div>
+    </div>
+
+    <div id="prossima-giornata" class="card" data-embeddable>
+      <h2>Prossima giornata: probabilità delle partite</h2>
+      <p class="sub"><span data-draw="numProssima">—</span> · vittoria in casa, pareggio, vittoria in trasferta.</p>
+      <div class="legenda">
+        <span><span class="sw sw-casa"></span>Casa</span>
+        <span><span class="sw sw-pari"></span>Pareggio</span>
+        <span><span class="sw sw-trasf"></span>Trasferta</span>
+      </div>
+      <div class="prossima" data-draw="prossima" data-source="partite"></div>
+    </div>
+
+    <div id="mappa-vittorie" class="card" data-embeddable>
+      <h2>Probabilità di vittoria giornata per giornata</h2>
+      <p class="sub">Per ogni squadra, nell'ordine del power ranking: avversario, casa (C) o trasferta (T) e probabilità di vincere. Più chiaro = più probabile. ◆ = vicino a un impegno di coppa.</p>
+      <div class="legenda">
+        <span><span class="sw sw-m0"></span>&lt; 20%</span>
+        <span><span class="sw sw-m1"></span>20–35%</span>
+        <span><span class="sw sw-m2"></span>35–50%</span>
+        <span><span class="sw sw-m3"></span>50–65%</span>
+        <span><span class="sw sw-m4"></span>≥ 65%</span>
+      </div>
+      <div class="wrap">
+        <table class="mappa" data-source="partite">
+          <thead><tr data-draw="mappaTesta"></tr></thead>
+          <tbody data-draw="mappa"></tbody>
+        </table>
       </div>
     </div>
 
     <div id="parametri-calcolo" class="card" data-embeddable>
-      <h2>Come si calcola la difficoltà</h2>
-      <p class="sub">Gli stessi parametri del foglio Parametri: se li cambi nel foglio, qui si aggiornano da soli.</p>
-      <div class="param" data-draw="parametri" data-source="parametri"></div>
-      <div class="formula" data-draw="formula" data-source="parametri">—</div>
+      <h2>Come si calcola</h2>
+      <p class="sub">Il modello si aggiorna ogni giovedì e venerdì con le ultime notizie su infortuni, squalifiche e probabili formazioni.</p>
       <ol class="passi">
-        <li><b>Forza dell'avversario</b> (da 0 a 1): somma pesata dei suoi punti a partita, della differenza reti a partita e degli stessi due dati nel campo in cui gioca la partita (in casa o in trasferta), ciascuno riportato su una scala da 0 a 1.</li>
-        <li><b>Difficoltà della partita</b>: forza dell'avversario più il fattore campo se si gioca in trasferta, meno il fattore campo se si gioca in casa.</li>
-        <li><b>Difficoltà media</b>: la media delle difficoltà delle partite nelle giornate che scegli con la barra. Più è bassa, più il calendario è facile.</li>
-        <li><b>vs big</b>: quante partite sono contro avversari che oggi sono tra le prime posizioni della classifica (la soglia è nei parametri).</li>
-        <li>I dati di partenza (punti, gol, rendimento in casa e fuori) vengono dalla classifica aggiornata all'ultima giornata giocata.</li>
+        <li><b>Forza di ogni squadra</b>: 30% rating di Opta, 25% rating di StatsUltra, 25% differenza tra gol attesi (xG) fatti e subiti a partita, 10% punti a partita, 10% forma nelle ultime 5.</li>
+        <li><b>Ogni partita</b>: gol attesi con un modello di Poisson che mescola xG di Opta, attacco e difesa di StatsUltra e gol reali; fattore campo e pesi sono tarati a ogni aggiornamento sulle previsioni di Opta e StatsUltra.</li>
+        <li><b>Assenti</b>: infortunati e squalificati pesano per il loro valore su Sorare e per quanto è più debole il sostituto che gioca davvero (dalle formazioni recenti). Contano anche quelli dell'avversario.</li>
+        <li><b>Coppe</b>: piccola penalità sulla partita prima o dopo un impegno di Champions, Europa League o Coppa di Germania.</li>
+        <li><b>Difficoltà della partita</b> = 1 − (probabilità di vittoria + metà di quella di pareggio). <b>Difficoltà media</b> = media nelle giornate scelte con la barra.</li>
+        <li><b>Posizione nel ranking</b>: 60% punti attesi nelle prossime 7 giornate, 40% forza attuale corretta per le assenze della prossima.</li>
+        <li>Fonti: Opta Analyst, StatsUltra, API di Sorare, SorareInside, siti ufficiali dei club.</li>
       </ol>
     </div>
   </section>

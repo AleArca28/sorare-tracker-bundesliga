@@ -100,3 +100,20 @@
 .trk .seg button[aria-selected="true"]{background:var(--color-fg);color:var(--color-bg)}
 .trk .tab .chi{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--cds-chart-muted)}
 @media print{.trk .tabs,.trk .sottotabs{display:none}}
+
+/* Power ranking (modello): variazione, probabilità della prossima giornata e mappa delle vittorie */
+.trk .var-su{color:var(--color-ok)}.trk .var-giu{color:var(--color-bad)}.trk .var-pari{color:var(--color-fg-muted)}
+.trk .prossima{display:flex;flex-direction:column;gap:6px}
+.trk .prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:center}
+.trk .prow .q{font-size:var(--cds-font-size-body);line-height:1.3}
+.trk .prow .q small{display:block;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.trk .pbar{display:flex;height:22px;border-radius:4px;overflow:hidden;font-size:11px;font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.trk .pbar span{display:flex;align-items:center;padding:0 6px;white-space:nowrap;min-width:0;overflow:hidden}
+.trk .pbar .casa{background:#2b74c9;color:#fff}.trk .pbar .pari{background:#8a8a8a;color:#fff;justify-content:center}.trk .pbar .trasf{background:#d9882a;color:#fff;justify-content:flex-end}
+.trk .sw-casa{background:#2b74c9}.trk .sw-pari{background:#8a8a8a}.trk .sw-trasf{background:#d9882a}
+.trk table.mappa td,.trk table.mappa th{border:0;padding:2px}
+.trk table.mappa th{text-align:center}
+.trk table.mappa td.sq{text-align:right;padding-right:8px;white-space:nowrap;font-weight:var(--cds-font-weight-medium)}
+.trk .mc{border-radius:5px;padding:4px 5px;font-size:11px;white-space:nowrap;text-align:center;font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.trk .m0,.trk .sw-m0{background:#042C53;color:#E6F1FB}.trk .m1,.trk .sw-m1{background:#0C447C;color:#E6F1FB}.trk .m2,.trk .sw-m2{background:#185FA5;color:#E6F1FB}
+.trk .m3,.trk .sw-m3{background:#378ADD;color:#042C53}.trk .m4,.trk .sw-m4{background:#85B7EB;color:#042C53}
