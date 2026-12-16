@@ -109,6 +109,7 @@
       try { localStorage.setItem('trk.copia', JSON.stringify({at: letto.toISOString(), raw})); } catch (e2) {}
     } catch (e) {
       console.error(e);
+      daCopia = false;
       if (!raw) { statoDati = 'error'; messaggio = 'Non riesco a leggere il foglio.'; }
       avviso('Non riesco a leggere i dati dal foglio. Riprova tra poco.', true);
     }
