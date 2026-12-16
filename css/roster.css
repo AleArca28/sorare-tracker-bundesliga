@@ -1,0 +1,25 @@
+/* Roster */
+.trk .btn{appearance:none;font:inherit;font-size:var(--cds-font-size-caption);padding:6px 12px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);cursor:pointer;white-space:nowrap}
+.trk .btn:hover{border-color:var(--color-fg-muted)}
+.trk .btn.primario{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg);font-size:var(--cds-font-size-body);padding:8px 14px}
+.trk .btn.piccolo{padding:3px 8px}
+.trk .btn.vendi{border-color:color-mix(in srgb,var(--color-ok) 60%,transparent);color:var(--color-ok)}
+.trk .btn.x{color:var(--color-fg-muted)}
+.trk .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-md);padding:var(--cds-pad-md);border:1px dashed var(--color-border-line);border-radius:var(--cds-radius)}
+.trk .form label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.trk .form input{font:inherit;font-size:var(--cds-font-size-body);padding:6px 8px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg)}
+.trk .form .azioni{display:flex;gap:var(--cds-gap-sm);align-items:flex-end;flex-wrap:wrap}
+.trk .form .info{grid-column:1/-1;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.trk .box{border-left:4px solid var(--c)}
+.trk .box h2{display:flex;align-items:center;gap:8px}
+.trk .box h2 .pallino{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.trk .box h2 .num{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:400}
+.trk .box thead th{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.trk .box-POR{--c:#e2b100}.trk .box-DIF{--c:#2f9e5a}.trk .box-CEN{--c:#2b93d6}.trk .box-ATT{--c:#d64545}.trk .box-VEN{--c:var(--color-fg-muted)}
+.trk td.azioni{text-align:right;white-space:nowrap}
+.trk td.azioni input{width:90px;font:inherit;font-size:var(--cds-font-size-caption);padding:3px 6px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);margin-right:4px}
+.trk .btn.data{border-style:dashed;padding:2px 8px;font-variant-numeric:tabular-nums}
+.trk .btn.data.manca{color:var(--color-warn);border-color:color-mix(in srgb,var(--color-warn) 60%,transparent)}
+.trk input.campoData{font:inherit;font-size:var(--cds-font-size-caption);padding:2px 4px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg)}
+.trk .vuoto{color:var(--color-fg-muted);font-style:italic}
+.trk .presto{color:var(--color-fg-muted);font-size:var(--cds-font-size-body)}

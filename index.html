@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker Sorare Bundesliga</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/tema.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/roster.css">
+<link rel="stylesheet" href="css/premi.css">
+<link rel="stylesheet" href="css/roi.css">
+<script src="js/d3.min.js"></script>
+</head>
+<body>
+<div class="trk">
+  <header id="intestazione">
+    <h1>Tracker Sorare Bundesliga</h1>
+    <p class="lead">Classifica dopo <b data-draw="giornate" class="dash-skeleton" data-source="classifica" data-field="Giornate" data-row="0">—</b> giornate. Prezzi rilevati il <b data-draw="ril" class="dash-skeleton" data-source="mercato" data-field="Rilevamento" data-row="0">—</b>.</p>
+    <div class="barra-stato"><span id="lettoAlle">Caricamento dati…</span> · <button type="button" class="link-btn" id="aggiornaDati">Aggiorna</button></div>
+  </header>
+
+  <section id="classifica" class="card" data-embeddable>
+    <h2>Classifica</h2>
+    <p class="sub">Forma: ultime 5 partite, dalla più vecchia alla più recente.</p>
+    <div class="wrap">
+      <table class="classifica" id="tabella-classifica" data-source="classifica" data-row-key="Squadra">
+        <thead><tr>
+          <th class="n" data-field="Pos">#</th>
+          <th data-field="Squadra">Squadra</th>
+          <th class="n" data-field="Pt">Pt</th>
+          <th class="n" data-field="G">G</th>
+          <th class="n" data-field="GF">GF</th>
+          <th class="n" data-field="GS">GS</th>
+          <th class="n" data-field="DR">DR</th>
+          <th class="n" data-field="PtCasa">Pt casa</th>
+          <th class="n" data-field="PtTrasf">Pt fuori</th>
+          <th data-field="Ultime5">Forma</th>
+        </tr></thead>
+        <tbody data-draw="tabClassifica"></tbody>
+      </table>
+    </div>
+    <div class="legenda" id="legenda-zone">
+      <span><span class="sw zona-cl"></span>Champions League</span>
+      <span><span class="sw zona-el"></span>Europa League</span>
+      <span><span class="sw zona-co"></span>Conference League</span>
+      <span><span class="sw zona-pl"></span>Spareggio salvezza</span>
+      <span><span class="sw zona-re"></span>Retrocessione</span>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Sezioni">
+    <button class="tab" role="tab" id="tasto-power" aria-controls="sezione-power" aria-selected="true">Power ranking</button>
+    <button class="tab" role="tab" id="tasto-top" aria-controls="sezione-top" aria-selected="false">Top carte</button>
+    <button class="tab" role="tab" id="tasto-arca" aria-controls="percorso" aria-selected="false"><span class="chi"></span>Arca</button>
+    <button class="tab" role="tab" id="tasto-storghy" aria-controls="percorso" aria-selected="false"><span class="chi"></span>Storghy</button>
+  </nav>
+
+  <!-- Sezione: Power ranking -->
+  <section id="sezione-power" class="pannello" role="tabpanel" aria-labelledby="tasto-power">
+    <div id="power-ranking" class="card" data-embeddable>
+      <h2>Power ranking</h2>
+      <p class="sub">Ordine per forza attuale, non per punti. Forma dalla più vecchia alla più recente.</p>
+      <div class="wrap">
+        <table id="tabella-power" data-source="power" data-row-key="Squadra">
+          <thead><tr>
+            <th class="n" data-field="Pos">#</th>
+            <th data-field="Squadra">Squadra</th>
+            <th class="n" data-field="Pt">Pt</th>
+            <th class="n" data-field="Gol">Gol</th>
+            <th class="n" data-field="DR">DR</th>
+            <th data-field="Ultime5">Forma</th>
+            <th data-field="Nota">Nota</th>
+          </tr></thead>
+          <tbody data-draw="tabPower"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="calendario" class="card" data-embeddable>
+      <h2>Calendario e difficoltà</h2>
+      <p class="sub">Scegli con la barra le giornate da analizzare: le squadre si ordinano dal calendario più facile al più difficile in quel periodo. Difficoltà 0 = facilissima, 1 = durissima. C = in casa, T = in trasferta.</p>
+      <div class="range" data-draw="slider" data-source="partite"></div>
+      <div class="giornate-date" id="date-giornate" data-draw="dateGiornate" data-source="giornate"></div>
+      <div class="stats" id="riepilogo-calendario">
+        <div class="stat">
+          <div class="et">Periodo analizzato</div>
+          <div class="val" data-draw="periodo">—</div>
+          <div class="det" data-draw="periodoDate">—</div>
+          <div class="det"><span data-draw="nPartite">—</span> partite per squadra</div>
+        </div>
+        <div class="stat">
+          <div class="et">Calendario più facile</div>
+          <div class="val" data-draw="piuFacile">—</div>
+          <div class="det">difficoltà media <span data-draw="piuFacileIdx">—</span></div>
+        </div>
+        <div class="stat">
+          <div class="et">Calendario più difficile</div>
+          <div class="val" data-draw="piuDifficile">—</div>
+          <div class="det">difficoltà media <span data-draw="piuDifficileIdx">—</span></div>
+        </div>
+      </div>
+      <div class="wrap">
+        <table id="tabella-calendario" data-source="calRange" data-row-key="Squadra">
+          <thead><tr>
+            <th class="n" data-field="Rank">#</th>
+            <th data-field="Squadra">Squadra</th>
+            <th class="n" data-field="Pos">Pos.</th>
+            <th class="n" data-field="Indice">Difficoltà media</th>
+            <th class="n" data-field="Casa">In casa</th>
+            <th class="n" data-field="Big">vs big</th>
+            <th data-field="Partite">Partite</th>
+          </tr></thead>
+          <tbody data-draw="tabCal"></tbody>
+        </table>
+      </div>
+      <div class="scala">
+        <span class="partita d0">facile &lt; 0,40</span>
+        <span class="partita d1">0,40–0,50</span>
+        <span class="partita d2">0,50–0,60</span>
+        <span class="partita d3">difficile ≥ 0,60</span>
+        <span>· vs big = partite contro squadre di vertice</span>
+      </div>
+    </div>
+
+    <div id="parametri-calcolo" class="card" data-embeddable>
+      <h2>Come si calcola la difficoltà</h2>
+      <p class="sub">Gli stessi parametri del foglio Parametri: se li cambi nel foglio, qui si aggiornano da soli.</p>
+      <div class="param" data-draw="parametri" data-source="parametri"></div>
+      <div class="formula" data-draw="formula" data-source="parametri">—</div>
+      <ol class="passi">
+        <li><b>Forza dell'avversario</b> (da 0 a 1): somma pesata dei suoi punti a partita, della differenza reti a partita e degli stessi due dati nel campo in cui gioca la partita (in casa o in trasferta), ciascuno riportato su una scala da 0 a 1.</li>
+        <li><b>Difficoltà della partita</b>: forza dell'avversario più il fattore campo se si gioca in trasferta, meno il fattore campo se si gioca in casa.</li>
+        <li><b>Difficoltà media</b>: la media delle difficoltà delle partite nelle giornate che scegli con la barra. Più è bassa, più il calendario è facile.</li>
+        <li><b>vs big</b>: quante partite sono contro avversari che oggi sono tra le prime posizioni della classifica (la soglia è nei parametri).</li>
+        <li>I dati di partenza (punti, gol, rendimento in casa e fuori) vengono dalla classifica aggiornata all'ultima giornata giocata.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Sezione: Top carte -->
+  <section id="sezione-top" class="pannello" role="tabpanel" aria-labelledby="tasto-top" hidden>
+    <div id="top-carte" class="card" data-embeddable>
+      <div class="riga">
+        <h2>Top carte</h2>
+        <div class="ctrl">
+          <select class="dash-select" id="topRuolo" aria-label="Filtra per ruolo">
+            <option value="">Tutti i ruoli</option>
+            <option value="POR">Portieri</option>
+            <option value="DIF">Difensori</option>
+            <option value="CEN">Centrocampisti</option>
+            <option value="ATT">Attaccanti</option>
+          </select>
+          <select class="dash-select" id="topSquadra" aria-label="Filtra per squadra" data-draw="topSquadra" data-source="mercato"></select>
+          <select class="dash-select" id="topOrdina" aria-label="Ordina per">
+            <option value="ruolo">Ordina: ruolo</option>
+            <option value="insDesc">Ordina: prezzo in-season, dal più alto</option>
+            <option value="insAsc">Ordina: prezzo in-season, dal più basso</option>
+            <option value="claDesc">Ordina: prezzo Classic, dal più alto</option>
+            <option value="claAsc">Ordina: prezzo Classic, dal più basso</option>
+            <option value="delta">Ordina: delta prezzo, dal più alto</option>
+          </select>
+        </div>
+      </div>
+      <p class="sub">In-season = il prezzo migliore tra acquisto istantaneo e mercato manager. Classic = minimo del mercato manager. Delta = in-season meno Classic, cioè quanto risparmi prendendo la Classic. Le carte con doppio ruolo compaiono una volta per ruolo.</p>
+      <div class="conteggio" data-draw="topConta">—</div>
+      <div class="wrap">
+        <table id="tabella-top" data-source="mercato" data-row-key="Giocatore">
+          <thead><tr>
+            <th data-field="Cognome">Giocatore</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Club">Squadra</th>
+            <th class="n" data-field="MigliorInSeason">In-season</th>
+            <th class="n" data-field="Classic">Classic</th>
+            <th class="n" data-field="Delta">Delta</th>
+          </tr></thead>
+          <tbody data-draw="tabTop"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Percorso di Arca o di Storghy: stesse sezioni, dati separati -->
+  <div id="percorso" class="percorso" role="tabpanel" hidden>
+  <div class="percorso-testa">
+    <p class="lead"><span class="nome-arca">Il percorso di <b>Arca</b></span><span class="nome-storghy" hidden>Il percorso di <b>Storghy</b></span>: roster, premi e ROI, separati da quelli dell'altro.</p>
+    <div class="stato-pin"><span id="statoPin"></span><button type="button" class="link-btn" id="bloccaPin" hidden>Blocca</button></div>
+    <div class="seg sottotabs" role="tablist" aria-label="Sezioni del percorso">
+      <button type="button" role="tab" id="tasto-roster" aria-controls="sezione-roster" aria-selected="true">Roster</button>
+      <button type="button" role="tab" id="tasto-premi" aria-controls="sezione-premi" aria-selected="false">Premi</button>
+      <button type="button" role="tab" id="tasto-roi" aria-controls="sezione-roi" aria-selected="false">ROI</button>
+    </div>
+  </div>
+
+  <!-- Sezione: Roster -->
+  <section id="sezione-roster" class="pannello" role="tabpanel" aria-labelledby="tasto-roster">
+    <div id="roster" class="card">
+      <div class="riga">
+        <h2>Roster</h2>
+        <button class="btn primario" type="button" id="btnAggiungi">+ Aggiungi giocatore</button>
+      </div>
+      <p class="sub">Le carte che hai comprato, divise per ruolo. Il prezzo attuale è quello della sezione Top carte: in-season o Classic a seconda della versione. Con «Vendi» la carta passa tra le vendute.</p>
+      <p class="errore" id="rosterAvviso" hidden>Non sono riuscito a salvare. Riprova tra poco.</p>
+      <form class="form" id="formAggiungi" hidden>
+        <label>Giocatore
+          <select class="dash-select" id="fGiocatore" data-draw="fGiocatore" data-source="mercato" required></select>
+        </label>
+        <label>Versione
+          <select class="dash-select" id="fVersione">
+            <option value="In-season">In-season</option>
+            <option value="Classic">Classic</option>
+          </select>
+        </label>
+        <label>Prezzo d'acquisto (€)
+          <input id="fPrezzo" type="number" step="0.01" min="0" inputmode="decimal" placeholder="es. 24,50" required>
+        </label>
+        <label>Data d'acquisto
+          <input id="fData" type="date">
+        </label>
+        <div class="info" data-draw="fAttuale">—</div>
+        <div class="azioni">
+          <button class="btn primario" type="submit">Salva</button>
+          <button class="btn" type="button" id="fAnnulla">Annulla</button>
+        </div>
+      </form>
+    </div>
+    <div id="roster-por" class="card box box-POR" data-embeddable>
+      <h2><span class="pallino"></span>Portieri <span class="num" data-draw="contaPOR">—</span></h2>
+      <div class="wrap">
+        <table data-source="rosterView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Squadra">Squadra</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Versione">Versione</th>
+            <th data-field="DataAcquisto">Acquistata il</th>
+            <th class="n" data-field="PrezzoAcquisto">Acquisto</th>
+            <th class="n" data-field="PrezzoAttuale">Attuale</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="rosterPOR"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="roster-dif" class="card box box-DIF" data-embeddable>
+      <h2><span class="pallino"></span>Difensori <span class="num" data-draw="contaDIF">—</span></h2>
+      <div class="wrap">
+        <table data-source="rosterView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Squadra">Squadra</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Versione">Versione</th>
+            <th data-field="DataAcquisto">Acquistata il</th>
+            <th class="n" data-field="PrezzoAcquisto">Acquisto</th>
+            <th class="n" data-field="PrezzoAttuale">Attuale</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="rosterDIF"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="roster-cen" class="card box box-CEN" data-embeddable>
+      <h2><span class="pallino"></span>Centrocampisti <span class="num" data-draw="contaCEN">—</span></h2>
+      <div class="wrap">
+        <table data-source="rosterView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Squadra">Squadra</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Versione">Versione</th>
+            <th data-field="DataAcquisto">Acquistata il</th>
+            <th class="n" data-field="PrezzoAcquisto">Acquisto</th>
+            <th class="n" data-field="PrezzoAttuale">Attuale</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="rosterCEN"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="roster-att" class="card box box-ATT" data-embeddable>
+      <h2><span class="pallino"></span>Attaccanti <span class="num" data-draw="contaATT">—</span></h2>
+      <div class="wrap">
+        <table data-source="rosterView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Squadra">Squadra</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Versione">Versione</th>
+            <th data-field="DataAcquisto">Acquistata il</th>
+            <th class="n" data-field="PrezzoAcquisto">Acquisto</th>
+            <th class="n" data-field="PrezzoAttuale">Attuale</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="rosterATT"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="roster-vendute" class="card box box-VEN" data-embeddable>
+      <h2><span class="pallino"></span>Carte vendute <span class="num" data-draw="contaVEN">—</span></h2>
+      <div class="wrap">
+        <table data-source="rosterView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Squadra">Squadra</th>
+            <th data-field="Ruolo">Ruolo</th>
+            <th data-field="Versione">Versione</th>
+            <th data-field="DataAcquisto">Acquistata il</th>
+            <th class="n" data-field="PrezzoAcquisto">Acquisto</th>
+            <th class="n" data-field="PrezzoVendita">Vendita (netto)</th>
+            <th class="n" data-field="Differenza">Differenza</th>
+            <th data-field="DataVendita">Venduta il</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="rosterVEN"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sezione: Premi -->
+  <section id="sezione-premi" class="pannello" role="tabpanel" aria-labelledby="tasto-premi" hidden>
+    <div id="premi" class="card">
+      <div class="riga">
+        <h2>Premi</h2>
+        <button class="btn primario" type="button" id="btnPremio">+ Aggiungi premio</button>
+      </div>
+      <p class="sub">Premi in denaro e carte vinte. Le carte vendute contano al netto della commissione Sorare del 5%: se inserisci 100 €, qui (e nel ROI) contano 95 €.</p>
+      <div class="stats" id="riepilogo-premi">
+        <div class="stat cash">
+          <div class="et">Premi in denaro</div>
+          <div class="val" data-draw="totCash" data-source="premiTot" data-field="Cash" data-row="0">—</div>
+        </div>
+        <div class="stat carte">
+          <div class="et">Carte vinte e vendute (netto)</div>
+          <div class="val" data-draw="totCarte" data-source="premiTot" data-field="Carte" data-row="0">—</div>
+        </div>
+        <div class="stat">
+          <div class="et">Totale premi</div>
+          <div class="val" data-draw="totPremi" data-source="premiTot" data-field="Totale" data-row="0">—</div>
+        </div>
+      </div>
+      <p class="errore" id="premiAvviso" hidden>Non sono riuscito a salvare: controlla i campi e riprova.</p>
+      <form class="form" id="formPremio" hidden>
+        <label>Tipo di premio
+          <select class="dash-select" id="pTipo">
+            <option value="cash">Cash</option>
+            <option value="carta">Giocatore (carta)</option>
+          </select>
+        </label>
+        <div class="gruppo" id="gruppoCash">
+          <label>Importo (€)
+            <input id="pImporto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="es. 12,50">
+          </label>
+          <label>Data
+            <input id="pData" type="date">
+          </label>
+          <label class="largo">Descrizione
+            <input id="pDescrizione" type="text" placeholder="es. torneo, classifica, streak…">
+          </label>
+        </div>
+        <div class="gruppo" id="gruppoCarta" hidden>
+          <label>Giocatore
+            <input id="pNome" type="text" list="pGiocatori" placeholder="es. Harry Kane" autocomplete="off">
+          </label>
+          <datalist id="pGiocatori" data-draw="pGiocatori" data-source="mercato"></datalist>
+          <label>Prezzo di vendita (€)
+            <input id="pPrezzo" type="number" step="0.01" min="0" inputmode="decimal" placeholder="quello che inserisci su Sorare">
+          </label>
+          <label>Data di vendita
+            <input id="pDataVendita" type="date">
+          </label>
+          <label class="largo">Descrizione (facoltativa)
+            <input id="pDescrizioneCarta" type="text" placeholder="es. torneo in cui l'hai vinta">
+          </label>
+        </div>
+        <div class="info" data-draw="pNetto">—</div>
+        <div class="azioni">
+          <button class="btn primario" type="submit">Salva</button>
+          <button class="btn" type="button" id="pAnnulla">Annulla</button>
+        </div>
+      </form>
+    </div>
+    <div id="premi-cash" class="card box box-CASH" data-embeddable>
+      <h2><span class="pallino"></span>Premi in denaro <span class="num" data-draw="nCash" data-source="premiTot" data-field="NCash" data-row="0">—</span></h2>
+      <div class="wrap">
+        <table data-source="premiView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Data">Data</th>
+            <th data-field="Descrizione">Descrizione</th>
+            <th class="n" data-field="Importo">Importo</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="premiCash"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="premi-carte" class="card box box-CARTE" data-embeddable>
+      <h2><span class="pallino"></span>Carte vinte <span class="num" data-draw="nCarte" data-source="premiTot" data-field="NCarte" data-row="0">—</span></h2>
+      <div class="wrap">
+        <table data-source="premiView" data-row-key="id">
+          <thead><tr>
+            <th data-field="Nome">Giocatore</th>
+            <th data-field="Descrizione">Descrizione</th>
+            <th data-field="DataVendita">Venduta il</th>
+            <th class="n" data-field="Lordo">Prezzo inserito</th>
+            <th class="n" data-field="Netto">Netto (−5%)</th>
+            <th></th>
+          </tr></thead>
+          <tbody data-draw="premiCarte"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sezione: ROI -->
+  <section id="sezione-roi" class="pannello" role="tabpanel" aria-labelledby="tasto-roi" hidden>
+    <div id="roi" class="card">
+      <h2>ROI</h2>
+      <p class="sub">Come sta andando il percorso. Uscite = ogni acquisto del Roster. Entrate = ogni vendita del Roster e ogni carta vinta venduta (al netto del 5% di commissione Sorare) e ogni premio in denaro. Netto rientro = entrate − uscite; la percentuale è sul totale speso.</p>
+      <div class="stats" id="riepilogo-roi">
+        <div class="stat usc">
+          <div class="et">Uscite</div>
+          <div class="val neg" data-draw="roiUscite" data-source="roiTot" data-field="UsciteSegno" data-row="0">—</div>
+        </div>
+        <div class="stat ent">
+          <div class="et">Entrate</div>
+          <div class="val pos" data-draw="roiEntrate" data-source="roiTot" data-field="Entrate" data-row="0">—</div>
+        </div>
+        <div class="stat">
+          <div class="et">Netto rientro ad oggi</div>
+          <div class="val" data-draw="roiNetto" data-source="roiTot" data-field="Netto" data-row="0">—</div>
+          <div class="det"><span data-draw="roiNettoPct" data-source="roiTot" data-field="NettoPct" data-row="0">—</span> sulle uscite</div>
+        </div>
+        <div class="stat">
+          <div class="et">Se vendi tutto oggi</div>
+          <div class="val" data-draw="roiProiezione" data-source="roiTot" data-field="Proiezione" data-row="0">—</div>
+          <div class="det"><span data-draw="roiProiezionePct" data-source="roiTot" data-field="ProiezionePct" data-row="0">—</span> sulle uscite</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="roi-andamento" class="card" data-embeddable>
+      <div class="riga">
+        <h2>Andamento ad oggi</h2>
+        <div class="seg" id="roiScala" role="group" aria-label="Unità del grafico">
+          <button type="button" value="eur" aria-pressed="true">Euro</button>
+          <button type="button" value="pct" aria-pressed="false">Percentuale</button>
+        </div>
+      </div>
+      <p class="sub">Netto rientro accumulato giorno per giorno, dalle date di acquisto, vendita e premio. Sotto lo zero hai speso più di quanto è rientrato.</p>
+      <div class="grafico" data-draw="graficoRoi" data-source="roiSerie"></div>
+    </div>
+
+    <div id="roi-proiezione" class="card" data-embeddable>
+      <h2>Proiezione: se vendessi tutto oggi</h2>
+      <p class="sub">Parte dal netto rientro reale (vendite e premi) e aggiunge le carte ancora nel roster (<span data-draw="roiCarteInMano" data-source="roiTot" data-field="CarteInMano" data-row="0">—</span>) vendute al prezzo più basso dell'ultimo aggiornamento, meno il 5%: valgono <b data-draw="roiValoreCarte" data-source="roiTot" data-field="ValoreCarte" data-row="0">—</b>. <span data-draw="roiSenzaPrezzo"></span></p>
+      <div class="grafico" data-draw="graficoProiezione" data-source="roiSerie roiTot"></div>
+      <div class="legendaG">
+        <span><i style="border-color:currentColor"></i>netto rientro reale</span>
+        <span><i class="tratt" style="border-color:currentColor"></i>proiezione vendendo tutte le carte oggi</span>
+      </div>
+    </div>
+
+    <div class="roi-cols">
+      <div id="roi-uscite" class="card box box-USC" data-embeddable>
+        <h2><span class="pallino"></span>Uscite</h2>
+        <div class="wrap">
+          <table data-source="movimenti" data-row-key="Chiave">
+            <thead><tr>
+              <th data-field="Data">Data</th>
+              <th data-field="Tipo">Tipo</th>
+              <th data-field="Descrizione">Carta</th>
+              <th class="n" data-field="Valore">Importo</th>
+            </tr></thead>
+            <tbody data-draw="tabUscite"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="roi-entrate" class="card box box-ENT" data-embeddable>
+        <h2><span class="pallino"></span>Entrate</h2>
+        <div class="wrap">
+          <table data-source="movimenti" data-row-key="Chiave">
+            <thead><tr>
+              <th data-field="Data">Data</th>
+              <th data-field="Tipo">Tipo</th>
+              <th data-field="Descrizione">Descrizione</th>
+              <th class="n" data-field="Valore">Importo</th>
+            </tr></thead>
+            <tbody data-draw="tabEntrate"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<div id="avviso" role="status" aria-live="polite" hidden></div>
+<div id="dlgPin" hidden>
+  <form id="pinForm" autocomplete="off">
+    <h2>PIN di <span id="pinChi">—</span></h2>
+    <p>Serve per salvare in questa sezione. Questo dispositivo lo ricorda finché non premi «Blocca».</p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+    <div class="err" id="pinErrore" hidden></div>
+    <div class="azioni"><button type="button" id="pinAnnulla">Annulla</button><button type="submit" class="primario">Conferma</button></div>
+  </form>
+</div>
+
+<script src="js/runtime.js"></script>
+<script src="js/calcoli.js"></script>
+<script src="js/pagina.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/premi.js"></script>
+<script src="js/roi.js"></script>
+</body>
+</html>

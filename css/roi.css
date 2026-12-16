@@ -1,0 +1,23 @@
+/* ROI */
+.trk .box-USC{--c:#ff2400;background:color-mix(in srgb,#ff2400 5%,var(--color-panel))}
+.trk .box-ENT{--c:#8db600;background:color-mix(in srgb,#8db600 7%,var(--color-panel))}
+.trk .roi-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-lg)}
+.trk .stat.usc{border-color:color-mix(in srgb,#ff2400 55%,transparent)}
+.trk .stat.ent{border-color:color-mix(in srgb,#8db600 65%,transparent)}
+.trk .stat .val.pos{color:#5f8f00}.trk .stat .val.neg{color:#ff2400}
+.trk .uscita{color:#e02000}.trk .entrata{color:#5f8f00}
+.trk .seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
+.trk .seg button{appearance:none;border:0;background:none;font:inherit;font-size:var(--cds-font-size-caption);padding:5px 12px;color:var(--color-fg-muted);cursor:pointer}
+.trk .seg button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.trk .grafico{position:relative;min-height:300px}
+.trk .grafico svg{display:block;width:100%}
+.trk .grafico .axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.trk .grafico .axis path,.trk .grafico .axis line{stroke:var(--cds-chart-axis)}
+.trk .grafico .grid line{stroke:var(--cds-chart-grid)}
+.trk .grafico .zero{stroke:var(--cds-chart-reference);stroke-dasharray:3 3}
+.trk .grafico .etichetta{font-size:var(--cds-font-size-caption);fill:var(--color-fg)}
+.trk .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:3}
+.trk .tip .t{color:var(--cds-text-secondary)}
+.trk .legendaG{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-sm)}
+.trk .legendaG i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.trk .legendaG i.tratt{border-top-style:dashed}

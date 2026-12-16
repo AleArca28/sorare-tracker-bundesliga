@@ -1,0 +1,10 @@
+/* Premi */
+.trk .box-CASH{--c:#ff1493;background:color-mix(in srgb,#ff1493 6%,var(--color-panel))}
+.trk .box-CARTE{--c:#7cd321;background:color-mix(in srgb,#7cd321 8%,var(--color-panel))}
+.trk .gruppo{display:contents}
+.trk .gruppo[hidden]{display:none}
+.trk .form .largo{grid-column:1/-1}
+.trk .lordo{display:block;font-size:10px;color:var(--color-fg-muted);font-weight:400}
+.trk .stat.cash{border-color:color-mix(in srgb,#ff1493 55%,transparent)}
+.trk .stat.carte{border-color:color-mix(in srgb,#7cd321 65%,transparent)}
+.trk .daVendere{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-style:italic}
