@@ -93,14 +93,20 @@
   window.addEventListener('resize', () => { clearTimeout(larg); larg = setTimeout(pianifica, 150); });
 
   // ---------- Lettura dal foglio ----------
-  let letto = null;
+  let letto = null, daCopia = false;
+  // All'apertura mostra subito l'ultima copia salvata su questo dispositivo, poi la aggiorna dal foglio
+  try {
+    const c = JSON.parse(localStorage.getItem('trk.copia') || 'null');
+    if (c && c.raw) { raw = c.raw; statoDati = 'ok'; letto = new Date(c.at); daCopia = true; }
+  } catch (e) {}
   async function carica() {
     document.querySelectorAll('#aggiornaDati').forEach((b) => { b.disabled = true; });
     try {
       const r = await fetch(API + '?t=' + Date.now());
       if (!r.ok) throw new Error('HTTP ' + r.status);
       raw = await r.json();
-      statoDati = 'ok'; messaggio = ''; letto = new Date();
+      statoDati = 'ok'; messaggio = ''; letto = new Date(); daCopia = false;
+      try { localStorage.setItem('trk.copia', JSON.stringify({at: letto.toISOString(), raw})); } catch (e2) {}
     } catch (e) {
       console.error(e);
       if (!raw) { statoDati = 'error'; messaggio = 'Non riesco a leggere il foglio.'; }
@@ -191,7 +197,8 @@
   }
   function aggiornaStato() {
     document.querySelectorAll('#lettoAlle').forEach((el) => {
-      el.textContent = letto ? 'Dati letti alle ' + letto.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) : (statoDati === 'error' ? 'Dati non disponibili' : 'Caricamento dati…');
+      const ora = letto ? letto.toLocaleString('it-IT', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+      el.textContent = !letto ? (statoDati === 'error' ? 'Dati non disponibili' : 'Caricamento dati…') : daCopia ? 'Ultima lettura ' + ora + ' · aggiornamento in corso…' : 'Dati letti il ' + ora;
     });
     const chi = params.chi === 'storghy' ? 'storghy' : 'arca';
     document.querySelectorAll('#statoPin').forEach((el) => {
