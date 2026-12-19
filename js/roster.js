@@ -80,16 +80,19 @@ dash.draw('fAttuale', (el) => {
   const campo = classic ? 'Classic' : 'MigliorInSeason';
   const b = document.createElement('b'); b.textContent = eur(c[campo]);
   b.dataset.source = 'mercato'; b.dataset.field = campo; b.dataset.where = 'Giocatore=' + encodeURIComponent(c.Giocatore);
-  el.replaceChildren('Prezzo attuale ' + (classic ? 'Classic' : 'in-season') + ': ', b);
+  el.replaceChildren('Prezzo attuale ' + (classic ? 'Classic' : 'in-season') + ': ', b, c[campo] != null ? ' · se lasci vuoto il prezzo d\'acquisto, salvo questo' : ' · nessun prezzo di mercato: inserisci tu il prezzo d\'acquisto');
 });
 
 document.querySelectorAll('#formAggiungi').forEach((f) => f.addEventListener('submit', async (e) => {
   e.preventDefault();
   const sel = f.querySelector('#fGiocatore'), ver = f.querySelector('#fVersione'), pr = f.querySelector('#fPrezzo'), dt = f.querySelector('#fData');
   const c = trovaCarta(sel.value);
-  const prezzo = Number(String(pr.value).replace(',', '.'));
-  if (!c || !(prezzo >= 0) || pr.value === '') { document.querySelectorAll('#rosterAvviso').forEach((p) => { p.hidden = false; }); return; }
   const versione = ver.value === 'Classic' ? 'Classic' : 'In-season';
+  // Prezzo vuoto: si usa il prezzo di mercato più basso del momento (in-season o Classic secondo la versione)
+  const vMin = c ? (versione === 'Classic' ? c.Classic : c.MigliorInSeason) : null;
+  const mercatoMin = vMin == null || vMin === '' ? NaN : Number(vMin);
+  const prezzo = String(pr.value).trim() === '' ? mercatoMin : Number(String(pr.value).replace(',', '.'));
+  if (!c || !Number.isFinite(prezzo) || !(prezzo >= 0)) { document.querySelectorAll('#rosterAvviso').forEach((p) => { p.hidden = false; }); return; }
   const ruolo = versione === 'Classic' ? (c.PosClassic || c.Ruolo) : (c.PosCarta || c.Ruolo);
   const riga = {Giocatore: c.Giocatore, Nome: nomePulito(c.Giocatore), Squadra: c.Club, Ruolo: ruolo, Versione: versione,
     PrezzoAcquisto: Math.round(prezzo * 100) / 100, DataAcquisto: dt.value || oggi(), Venduta: false, PrezzoVendita: null, DataVendita: null};
